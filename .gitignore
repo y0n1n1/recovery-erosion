@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+runs/
+checkpoints/
+logs/
+pids/
+figures/
+summary.md
+smoke_*.log
+tests/.tiny-qwen3/
+.pytest_cache/

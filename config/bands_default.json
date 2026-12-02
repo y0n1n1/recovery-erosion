@@ -1,0 +1,8 @@
+{"note": "placeholder for smoke tests only; calibrate.py writes config/bands.json",
+ "bands": [
+  {"band": 0, "level": 8, "size": 8, "loop_frac": 0.0, "base_pass1": null, "target": 0.05},
+  {"band": 1, "level": 6, "size": 7, "loop_frac": 0.0, "base_pass1": null, "target": 0.20},
+  {"band": 2, "level": 4, "size": 6, "loop_frac": 0.0, "base_pass1": null, "target": 0.35},
+  {"band": 3, "level": 2, "size": 5, "loop_frac": 0.0, "base_pass1": null, "target": 0.50},
+  {"band": 4, "level": 0, "size": 4, "loop_frac": 0.0, "base_pass1": null, "target": 0.70}
+ ]}

@@ -1,0 +1,31 @@
+# replay policy per arm (see rerosion/replay.py)
+arms:
+  A: none
+  B: recovery
+  C: success
+# priority order; launch_node.sh <i> runs entries 2i and 2i+1
+order:
+  - [A, 0]
+  - [A, 1]
+  - [A, 2]
+  - [B, 0]
+  - [B, 1]
+  - [B, 2]
+  - [C, 0]
+  - [C, 1]
+  - [A, 3]
+  - [A, 4]
+  - [B, 3]
+  - [C, 2]
+  - [A, 5]
+  - [B, 4]
+  - [C, 3]
+  - [A, 6]
+  - [B, 5]
+  - [C, 4]
+  - [A, 7]
+  - [B, 6]
+  - [C, 5]
+  - [A, 8]
+  - [B, 7]
+  - [C, 6]
