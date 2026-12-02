@@ -28,7 +28,7 @@ showcase_samples: 4
 ckpt_every: 20
 max_steps: 100000
 
-deadline: "17:54"
+deadline: null  # launch.sh sets it (TRAIN_MINUTES from first training start)
 timezone: Europe/London
 log_root: runs
 ckpt_root: checkpoints

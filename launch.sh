@@ -1,15 +1,23 @@
 #!/usr/bin/env bash
 # Whole experiment on one multi-GPU node: setup -> calibration (+ preflight in parallel) -> one training
-# run per GPU until $DEADLINE (Europe/London) -> analysis -> results.tgz. Re-run after preemption: it resumes.
+# run per GPU for $TRAIN_MINUTES (default 60, counted from first training start; or until $DEADLINE HH:MM London)
+# -> analysis -> results.tgz. Re-run after preemption: it resumes with the same end time.
 # Usage: bash launch.sh [NODE]. Node k runs entries k*NGPU.. of the arms.yaml order (default 0).
 set -uo pipefail
 cd "$(dirname "$0")"
-export DEADLINE=${DEADLINE:-17:45}
 NGPU=${NGPU:-$(nvidia-smi -L 2>/dev/null | wc -l)}
 FIRST_RUN=$(( ${1:-0} * NGPU ))
 PY=.venv/bin/python
 mkdir -p runs logs
 log() { echo "[$(TZ=Europe/London date +%H:%M)] $*"; }
+
+# Local disk for venv and model cache: the workspace may be a slow network filesystem.
+for d in /dev/shm /tmp /var/tmp; do
+  fstype=$(df -T "$d" 2>/dev/null | awk 'NR==2{print $2}'); free_gb=$(df -BG --output=avail "$d" 2>/dev/null | awk 'NR==2{print $1+0}')
+  if [[ -w $d && ${free_gb:-0} -ge 30 && $fstype != fuse* && $fstype != nfs* ]]; then export FAST_DIR=$d/rerosion; break; fi
+done
+export HF_HOME=${HF_HOME:-${FAST_DIR:-$HOME/.cache}/hf}
+log "local cache dir: ${FAST_DIR:-none (using repo dir)}"
 
 log "setup (pinned deps)"
 bash scripts/setup_env.sh > logs/setup.log 2>&1 || { tail -30 logs/setup.log; echo "SETUP FAILED"; exit 1; }
@@ -31,6 +39,11 @@ BACKEND=$(cat logs/preflight.done 2>/dev/null || echo hf)
 [ -f config/bands.json ] || { tail -30 runs/calibrate.log; echo "CALIBRATION FAILED"; exit 1; }
 grep -E "^ *[0-9]+ |^bands:|^CALIBRATE" runs/calibrate.log
 
+if [ -z "${DEADLINE:-}" ]; then
+  [ -f logs/train_until ] || TZ=Europe/London date -d "+${TRAIN_MINUTES:-60} min" +%H:%M > logs/train_until
+  DEADLINE=$(cat logs/train_until)
+fi
+export DEADLINE
 log "training $NGPU runs from order entry $FIRST_RUN (backend=$BACKEND) until $DEADLINE London"
 PIDS=()
 for ((g = 0; g < NGPU; g++)); do

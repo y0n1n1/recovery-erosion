@@ -8,6 +8,13 @@ VENV="$PWD/.venv"
 DEFAULT_CHECK='import torch, transformers, vllm, yaml, numpy, matplotlib; print("torch", torch.__version__, "cuda", torch.cuda.is_available())'
 CHECK=${SETUP_CHECK:-$DEFAULT_CHECK}
 export UV_LINK_MODE=copy
+if [ -n "${FAST_DIR:-}" ]; then  # keep the venv on local disk, reachable as .venv
+  export UV_CACHE_DIR=$FAST_DIR/uv-cache
+  mkdir -p "$FAST_DIR"
+  [ -L "$VENV" ] && rm "$VENV"
+  [ -e "$VENV" ] || ln -s "$FAST_DIR/venv" "$VENV"
+  VENV=$(readlink -f "$VENV")
+fi
 works() { "$VENV/bin/python" -c "$CHECK"; }
 
 find_uv() {

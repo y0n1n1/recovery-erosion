@@ -10,7 +10,7 @@ git clone https://github.com/y0n1n1/recovery-erosion && cd recovery-erosion && b
 # second node, same machine type: ... && bash launch.sh 1   (runs the next NGPU arms in config/arms.yaml)
 ```
 setup -> calibration (GPU 0, writes `config/bands.json`) + preflight (GPU 1) -> one run per GPU from
-`config/arms.yaml` order until `DEADLINE` (default 17:45 London) -> `runs/analysis/summary.md` -> `results.tgz`.
+`config/arms.yaml` order for `TRAIN_MINUTES` (default 60, fixed at first training start; `DEADLINE=HH:MM` overrides) -> `runs/analysis/summary.md` -> `results.tgz`.
 Re-running resumes every stage. Logs: `runs/<run_id>/{train_steps,train_episodes,eval,showcase,events}.jsonl`.
 Optional: with `HF_TOKEN` set, runs also mirror logs to HF dataset `gabrielgramicelli/recovery-erosion-logs`.
 
