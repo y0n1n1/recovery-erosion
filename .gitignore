@@ -11,3 +11,5 @@ tests/.tiny-qwen3/
 .pytest_cache/
 .venv
 results.tgz
+config/bands.json
+config/bands.json.tmp
