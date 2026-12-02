@@ -5,7 +5,8 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 REQS=${REQS:-requirements.txt}
 VENV="$PWD/.venv"
-CHECK=${SETUP_CHECK:-import torch, transformers, vllm, yaml, numpy, matplotlib; print("torch", torch.__version__, "cuda", torch.cuda.is_available())}
+DEFAULT_CHECK='import torch, transformers, vllm, yaml, numpy, matplotlib; print("torch", torch.__version__, "cuda", torch.cuda.is_available())'
+CHECK=${SETUP_CHECK:-$DEFAULT_CHECK}
 export UV_LINK_MODE=copy
 works() { "$VENV/bin/python" -c "$CHECK"; }
 
