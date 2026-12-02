@@ -1,4 +1,4 @@
-"""Local JSONL logs per run plus best-effort pushes to the private HF dataset repo."""
+"""Local JSONL logs per run, optionally mirrored to a private HF dataset repo when HF_TOKEN is set."""
 from __future__ import annotations
 
 import json
@@ -41,7 +41,6 @@ def push_folder(local: str | Path, path_in_repo: str, message: str, retries: int
         try:
             api = _api()
             if api is None:
-                print("[hf] HF_TOKEN not set; skipping push", flush=True)
                 return False
             api.upload_folder(folder_path=str(local), path_in_repo=path_in_repo, repo_id=HF_REPO,
                               repo_type="dataset", commit_message=message)
@@ -56,7 +55,6 @@ def push_file(local: str | Path, path_in_repo: str, message: str) -> bool:
     try:
         api = _api()
         if api is None:
-            print("[hf] HF_TOKEN not set; skipping push", flush=True)
             return False
         api.upload_file(path_or_fileobj=str(local), path_in_repo=path_in_repo, repo_id=HF_REPO,
                         repo_type="dataset", commit_message=message)

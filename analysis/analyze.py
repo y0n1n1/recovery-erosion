@@ -1,6 +1,6 @@
-"""Offline analysis (CPU). Reads runs/<run_id>/*.jsonl (download from HF first) -> figures/ + summary.md.
+"""Offline analysis (CPU). Reads runs/<run_id>/*.jsonl (download from HF first) -> <out>/curves.png + <out>/summary.md.
 
-python analysis/analyze.py [--runs runs] [--download]
+python analysis/analyze.py [--runs runs] [--out runs/analysis]
 """
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ def dedup(records: list[dict], key) -> list[dict]:
 
 def load(runs_dir: Path) -> dict:
     runs = {}
-    for d in sorted(p for p in runs_dir.iterdir() if p.is_dir() and not p.name.startswith(("smoke", "cpu"))):
+    for d in sorted(p for p in runs_dir.iterdir() if p.is_dir() and not p.name.startswith(("smoke", "cpu", "preflight", "analysis"))):
         steps = dedup(read_jsonl(d / "train_steps.jsonl"), lambda r: r["step"])
         evals = dedup(read_jsonl(d / "eval.jsonl"), lambda r: (r["step"], r["mode"], r["band"]))
         if not steps or not evals:
@@ -223,15 +223,19 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs", default="runs")
     ap.add_argument("--download", action="store_true", help="snapshot_download the HF logs repo into --runs/..")
-    ap.add_argument("--out", default="figures")
+    ap.add_argument("--out", default="runs/analysis")
     args = ap.parse_args()
     if args.download:
         from huggingface_hub import snapshot_download
         snapshot_download(os.environ.get("RE_HF_REPO", "gabrielgramicelli/recovery-erosion-logs"), repo_type="dataset",
                           local_dir=str(Path(args.runs).parent), allow_patterns=["runs/**"], token=os.environ.get("HF_TOKEN"))
     out = Path(args.out)
-    out.mkdir(exist_ok=True)
+    out.mkdir(parents=True, exist_ok=True)
     runs = load(Path(args.runs))
+    if not runs:
+        say("# Recovery erosion — summary\n\nNo runs with both training steps and evals were found.")
+        (out / "summary.md").write_text("\n".join(lines) + "\n")
+        return
     run_list = ", ".join(f"{k}(steps={v['steps'][-1]['step']})" for k, v in runs.items())
     say(f"# Recovery erosion — summary\n\nRuns: {run_list}\n")
     plot_curves(runs, out)
@@ -241,7 +245,7 @@ def main() -> None:
     dose_response(runs)
     causal_test(runs)
     null_report(runs)
-    Path("summary.md").write_text("\n".join(lines) + "\n")
+    (out / "summary.md").write_text("\n".join(lines) + "\n")
 
 
 if __name__ == "__main__":

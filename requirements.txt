@@ -1,7 +1,8 @@
 # GPU stack (torch 2.8.0+cu128 comes with vllm 0.10.2; cu128 is required for RTX PRO 6000 / Blackwell)
 vllm==0.10.2
 transformers==4.56.2
-huggingface_hub>=0.34,<1.0
+huggingface_hub>=0.34,<1.0  # model download; optional log mirror when HF_TOKEN is set
 pyyaml>=6.0
 numpy>=1.26,<2.3
 pytest>=8.0
+matplotlib>=3.8

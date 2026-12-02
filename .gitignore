@@ -9,3 +9,5 @@ summary.md
 smoke_*.log
 tests/.tiny-qwen3/
 .pytest_cache/
+.venv
+results.tgz

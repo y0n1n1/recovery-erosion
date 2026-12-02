@@ -32,6 +32,9 @@ def load_config(overrides: list[str]) -> dict:
     for kv in overrides:
         key, val = kv.split("=", 1)
         assert key in cfg, f"unknown config key {key}"
+        if isinstance(cfg[key], str):  # keep raw: YAML would read "17:45" as the integer 1065
+            cfg[key] = val
+            continue
         val = yaml.safe_load(val)
         if isinstance(cfg[key], float) and isinstance(val, (str, int)):  # YAML reads "1e-6" as a string
             val = float(val)
@@ -44,7 +47,7 @@ def arm_replay_policy(arm: str) -> str:
 
 
 def deadline_ts(hhmm: str | None, tz: str) -> float:
-    if not hhmm:
+    if not hhmm or hhmm in ("null", "none"):
         return float("inf")
     now = dt.datetime.now(ZoneInfo(tz))
     h, m = map(int, str(hhmm).split(":"))
@@ -265,7 +268,10 @@ def main(argv=None) -> None:
         if step % cfg["eval_every"] == 0:
             run_eval()
         if step % cfg["ckpt_every"] == 0:
-            save_checkpoint(ckpt, model, opt, buffer, rng, step, eval_samples)
+            try:
+                save_checkpoint(ckpt, model, opt, buffer, rng, step, eval_samples)
+            except Exception as e:  # noqa: BLE001  (e.g. disk full: keep training, lose only resumability)
+                print(f"[train] checkpoint failed: {e}", flush=True)
 
     reason = "signal" if stop["flag"] else ("deadline" if step < cfg["max_steps"] else "max_steps")
     logger.write("events", {"run_id": run_id, "step": step, "event": "stopped", "reason": reason, "wall_time": time.time()})

@@ -4,17 +4,14 @@ Tests whether RL on a multi-turn maze agent erodes its ability to recover from m
 mistake-containing successes vanish from its own training data. Arms: A = GRPO, B = GRPO + recovery-only
 replay, C = GRPO + all-success replay (`config/arms.yaml`).
 
-## GPU command sheet (Quadrillion)
+## Run (one 8-GPU node)
 ```
-# Box 0 (1x RTX PRO 6000)
-export HF_TOKEN=<token>; git clone https://github.com/y0n1n1/recovery-erosion && cd recovery-erosion && bash scripts/smoke.sh
-bash scripts/calibrate.sh
-# Fleet node i (2x RTX PRO 6000), 0-indexed:
-export HF_TOKEN=<token>; git clone https://github.com/y0n1n1/recovery-erosion && cd recovery-erosion && bash scripts/launch_node.sh i
-# 17:55 on every node (runs also self-stop at 17:54 London):
-bash scripts/stop_all.sh
+git clone https://github.com/y0n1n1/recovery-erosion && cd recovery-erosion && bash launch.sh
 ```
-Logs: HF dataset `gabrielgramicelli/recovery-erosion-logs`, `runs/<run_id>/{train_steps,train_episodes,eval,showcase,events}.jsonl`.
+setup -> calibration (GPU 0, writes `config/bands.json`) + preflight (GPU 1) -> one run per GPU from
+`config/arms.yaml` order until `DEADLINE` (default 17:45 London) -> `runs/analysis/summary.md` -> `results.tgz`.
+Re-running resumes every stage. Logs: `runs/<run_id>/{train_steps,train_episodes,eval,showcase,events}.jsonl`.
+Optional: with `HF_TOKEN` set, runs also mirror logs to HF dataset `gabrielgramicelli/recovery-erosion-logs`.
 
 ## Implementation notes / deviations from the plan
 - Training loop is custom (vLLM colocated for rollouts, HF model for gradients, weights reloaded into vLLM
@@ -28,4 +25,4 @@ Logs: HF dataset `gabrielgramicelli/recovery-erosion-logs`, `runs/<run_id>/{trai
 
 ## CPU
 `pip install -r requirements.txt` (or CPU torch + transformers) then `pytest tests`;
-analysis: `python analysis/analyze.py --download`.
+analysis: `python analysis/analyze.py --runs runs --out runs/analysis`.
