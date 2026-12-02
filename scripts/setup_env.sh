@@ -1,17 +1,31 @@
 #!/usr/bin/env bash
-# Idempotent: creates .venv with pinned requirements (uses uv when available for speed).
-set -euo pipefail
+# Idempotent: makes .venv contain the pinned requirements, verified by importing them.
+# Tries uv (fast), then plain pip; fails loudly if neither yields a working environment.
+set -uo pipefail
 cd "$(dirname "$0")/.."
-if [ ! -f .venv/.ready ]; then
-  python3 -m pip install -q uv 2>/dev/null || true
-  if python3 -m uv --version >/dev/null 2>&1; then
-    python3 -m uv venv -q --python python3 .venv
-    VIRTUAL_ENV=.venv python3 -m uv pip install -q -r requirements.txt
-  else
-    python3 -m venv .venv
-    .venv/bin/pip install -q --upgrade pip
-    .venv/bin/pip install -q -r requirements.txt
-  fi
-  touch .venv/.ready
+REQS=${REQS:-requirements.txt}
+VENV="$PWD/.venv"
+CHECK=${SETUP_CHECK:-import torch, transformers, vllm, yaml, numpy, matplotlib; print("torch", torch.__version__, "cuda", torch.cuda.is_available())}
+export UV_LINK_MODE=copy
+works() { "$VENV/bin/python" -c "$CHECK"; }
+
+find_uv() {
+  command -v uv && return
+  python3 -m pip install -q uv 2>/dev/null || python3 -m pip install -q --user --break-system-packages uv 2>/dev/null
+  python3 -m uv --version >/dev/null 2>&1 && { echo "python3 -m uv"; return; }
+  curl -LsSf https://astral.sh/uv/install.sh | env UV_NO_MODIFY_PATH=1 sh >/dev/null 2>&1
+  [ -x "$HOME/.local/bin/uv" ] && echo "$HOME/.local/bin/uv"
+}
+
+works 2>/dev/null && exit 0
+echo "[setup] python: $(python3 --version)"
+UV=$(find_uv)
+[ -x "$VENV/bin/python" ] || python3 -m venv "$VENV" || { rm -rf "$VENV"; [ -n "$UV" ] && $UV venv --python python3 "$VENV"; }
+if [ -n "$UV" ] && $UV pip install --python "$VENV/bin/python" -r "$REQS" && works; then
+  exit 0
 fi
-export HF_HUB_ENABLE_HF_TRANSFER=0
+echo "[setup] uv path failed; trying pip"
+"$VENV/bin/python" -m ensurepip -q 2>/dev/null
+"$VENV/bin/python" -m pip install -q --upgrade pip && "$VENV/bin/python" -m pip install -r "$REQS" && works && exit 0
+echo "[setup] FAILED: .venv cannot import the requirements"
+exit 1
