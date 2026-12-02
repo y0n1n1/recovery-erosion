@@ -7,6 +7,7 @@ replay, C = GRPO + all-success replay (`config/arms.yaml`).
 ## Run (one 8-GPU node)
 ```
 git clone https://github.com/y0n1n1/recovery-erosion && cd recovery-erosion && bash launch.sh
+# second node, same machine type: ... && bash launch.sh 1   (runs the next NGPU arms in config/arms.yaml)
 ```
 setup -> calibration (GPU 0, writes `config/bands.json`) + preflight (GPU 1) -> one run per GPU from
 `config/arms.yaml` order until `DEADLINE` (default 17:45 London) -> `runs/analysis/summary.md` -> `results.tgz`.

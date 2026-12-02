@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Whole experiment on one multi-GPU node: setup -> calibration (+ preflight in parallel) -> one training
 # run per GPU until $DEADLINE (Europe/London) -> analysis -> results.tgz. Re-run after preemption: it resumes.
+# Usage: bash launch.sh [NODE]. Node k runs entries k*NGPU.. of the arms.yaml order (default 0).
 set -uo pipefail
 cd "$(dirname "$0")"
 export DEADLINE=${DEADLINE:-17:45}
 NGPU=${NGPU:-$(nvidia-smi -L 2>/dev/null | wc -l)}
+FIRST_RUN=$(( ${1:-0} * NGPU ))
 PY=.venv/bin/python
 mkdir -p runs logs
 log() { echo "[$(TZ=Europe/London date +%H:%M)] $*"; }
@@ -29,10 +31,10 @@ BACKEND=$(cat logs/preflight.done 2>/dev/null || echo hf)
 [ -f config/bands.json ] || { tail -30 runs/calibrate.log; echo "CALIBRATION FAILED"; exit 1; }
 grep -E "^ *[0-9]+ |^bands:|^CALIBRATE" runs/calibrate.log
 
-log "training $NGPU runs (backend=$BACKEND) until $DEADLINE London"
+log "training $NGPU runs from order entry $FIRST_RUN (backend=$BACKEND) until $DEADLINE London"
 PIDS=()
 for ((g = 0; g < NGPU; g++)); do
-  read -r ARM SEED < <($PY -c "import yaml;a,s=yaml.safe_load(open('config/arms.yaml'))['order'][$g];print(a,s)")
+  read -r ARM SEED < <($PY -c "import yaml;a,s=yaml.safe_load(open('config/arms.yaml'))['order'][$((FIRST_RUN + g))];print(a,s)")
   bash scripts/supervise.sh "$ARM" "$SEED" "$g" "$BACKEND" &
   PIDS+=($!)
 done

@@ -3,7 +3,7 @@ arms:
   A: none
   B: recovery
   C: success
-# priority order; launch_node.sh <i> runs entries 2i and 2i+1
+# priority order; launch.sh <k> runs entries k*NGPU onward
 order:
   - [A, 0]
   - [A, 1]
