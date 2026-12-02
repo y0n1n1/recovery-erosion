@@ -12,15 +12,18 @@ mkdir -p runs logs
 log() { echo "[$(TZ=Europe/London date +%H:%M)] $*"; }
 
 # Local disk for venv and model cache: the workspace may be a slow network filesystem.
-for d in /dev/shm /tmp /var/tmp; do
+# A candidate must be writable, have >=30 GB free, not be a network mount, and allow executing files.
+can_exec() { mkdir -p "$1/rerosion" 2>/dev/null && cp /bin/true "$1/rerosion/.exec_test" 2>/dev/null && "$1/rerosion/.exec_test"; }
+for d in /dev/shm /tmp /var/tmp "$HOME"; do
   fstype=$(df -T "$d" 2>/dev/null | awk 'NR==2{print $2}'); free_gb=$(df -BG --output=avail "$d" 2>/dev/null | awk 'NR==2{print $1+0}')
-  if [[ -w $d && ${free_gb:-0} -ge 30 && $fstype != fuse* && $fstype != nfs* ]]; then export FAST_DIR=$d/rerosion; break; fi
+  if [[ ${free_gb:-0} -ge 30 && $fstype != fuse* && $fstype != nfs* ]] && can_exec "$d"; then export FAST_DIR=$d/rerosion; break; fi
 done
 export HF_HOME=${HF_HOME:-${FAST_DIR:-$HOME/.cache}/hf}
 log "local cache dir: ${FAST_DIR:-none (using repo dir)}"
 
 log "setup (pinned deps)"
-bash scripts/setup_env.sh > logs/setup.log 2>&1 || { tail -30 logs/setup.log; echo "SETUP FAILED"; exit 1; }
+{ bash scripts/setup_env.sh || { [ -L .venv ] && rm .venv && echo "[setup] retrying in repo dir" && FAST_DIR= bash scripts/setup_env.sh; }; } > logs/setup.log 2>&1 \
+  || { tail -30 logs/setup.log; echo "SETUP FAILED"; exit 1; }
 $PY -c "from huggingface_hub import snapshot_download as d; d('${MODEL:-Qwen/Qwen3-0.6B}')" > logs/download.log 2>&1 || true
 
 CAL=""
