@@ -29,7 +29,10 @@ def main(argv=None) -> None:
     generator = try_vllm(cfg, seed=0)
     if generator is None:
         model, tok = build_policy(cfg, "cuda" if torch.cuda.is_available() else "cpu")
-        generator = HFGenerator(model, tok, cfg["hf_gen_batch_size"])
+        generator = HFGenerator(model, tok, 2 * cfg["hf_gen_batch_size"])
+        if torch.cuda.is_available():  # HF fallback on GPU is ~10x slower than vLLM: shrink the sample to fit the budget
+            args.per_level, args.samples = min(args.per_level, 25), min(args.samples, 2)
+            print(f"[calibrate] HF fallback: per_level={args.per_level} samples={args.samples}", flush=True)
     else:
         from transformers import AutoTokenizer
         tok = AutoTokenizer.from_pretrained(cfg["model"])

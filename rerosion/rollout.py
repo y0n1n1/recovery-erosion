@@ -103,7 +103,8 @@ class VLLMGenerator:
         os.environ.setdefault("VLLM_ENABLE_V1_MULTIPROCESSING", "0")
         from vllm import LLM
         self.llm = LLM(model=model_name, seed=seed, dtype="bfloat16", gpu_memory_utilization=gpu_memory_utilization,
-                       max_model_len=max_model_len, enable_prefix_caching=True)
+                       max_model_len=max_model_len, enable_prefix_caching=True,
+                       enforce_eager=True)  # no torch.compile/CUDA graphs: fewer toolchain deps, faster start
 
     def generate(self, prompts: list[list[int]], max_new_tokens: int, temperature: float) -> list[list[int]]:
         from vllm import SamplingParams, TokensPrompt
